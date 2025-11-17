@@ -1,0 +1,242 @@
+[project]
+name = "omnidrive"
+version = "0.1.0"
+description = "高性能自律型AIエージェントシステム - マルチエージェント協調とEventBus Pub/Subによる次世代開発環境"
+readme = "README.md"
+requires-python = ">=3.12"
+license = {text = "MIT"}
+authors = [
+    {name = "OmniDrive Contributors"}
+]
+keywords = ["ai", "agent", "automation", "llm", "rag", "event-driven"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+
+dependencies = [
+    # LLM Integration (ADR-003)
+    "litellm>=1.77.0,<2.0.0",
+    
+    # Runtime & Sandbox (ADR-004)
+    "docker>=7.1.0,<8.0.0",
+    
+    # Vector Database & RAG
+    "lancedb>=0.17.0,<0.18.0",
+    "openai>=1.0.0",  # For embeddings (text-embedding-ada-002)
+    
+    # Database & ORM
+    "sqlalchemy[asyncio]>=2.0.0,<3.0.0",
+    "aiosqlite>=0.20.0",  # Async SQLite for dev
+    "alembic>=1.14.0",  # Database migrations
+    
+    # Data Validation
+    "pydantic>=2.10.0,<3.0.0",
+    "pydantic-settings>=2.0.0",
+    
+    # CLI Framework (Article II: CLI Mandate)
+    "typer[all]>=0.15.0,<1.0.0",
+    "rich>=13.0.0",  # Rich terminal output
+    
+    # Async & Concurrency
+    "asyncio>=3.4.0",
+    
+    # Tool Integration
+    "playwright>=1.51.0",
+    "pandas>=2.2.0",
+    "numpy>=2.2.0",
+    "matplotlib>=3.9.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    # Testing (Article III: Test-First, Article IX: Integration-First)
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "pytest-cov>=6.0.0",
+    "pytest-mock>=3.14.0",
+    "testcontainers>=4.0.0",  # For real PostgreSQL in integration tests
+    
+    # Code Quality
+    "ruff>=0.8.0",
+    "mypy>=1.13.0",
+    "black>=24.0.0",
+    "isort>=5.13.0",
+    "pre-commit>=4.0.0",
+    
+    # Type Stubs
+    "types-setuptools",
+    "pandas-stubs",
+]
+
+postgres = [
+    # Production database
+    "asyncpg>=0.30.0",  # PostgreSQL async driver
+]
+
+all = [
+    "omnidrive[dev,postgres]",
+]
+
+[project.scripts]
+omnidrive = "omnidrive.cli:cli_main"
+
+[project.urls]
+Homepage = "https://github.com/nahisaho/OmniDrive"
+Documentation = "https://github.com/nahisaho/OmniDrive/tree/main/docs"
+Repository = "https://github.com/nahisaho/OmniDrive"
+Issues = "https://github.com/nahisaho/OmniDrive/issues"
+
+[build-system]
+requires = ["setuptools>=75.0.0", "wheel>=0.45.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["omnidrive*"]
+exclude = ["tests*", "docs*", "examples*"]
+
+# =========================================
+# Testing Configuration (Article III)
+# =========================================
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+asyncio_mode = "auto"
+addopts = [
+    "-v",
+    "--strict-markers",
+    "--tb=short",
+    "--cov=omnidrive",
+    "--cov-report=term-missing",
+    "--cov-report=html",
+    "--cov-report=xml",
+]
+markers = [
+    "unit: Unit tests (fast, no external dependencies)",
+    "integration: Integration tests (real DB, Docker, LanceDB)",
+    "e2e: End-to-end tests (full CLI scenarios)",
+    "slow: Slow tests (>1s)",
+]
+
+[tool.coverage.run]
+source = ["omnidrive"]
+omit = [
+    "*/tests/*",
+    "*/migrations/*",
+    "*/__init__.py",
+    "*/conftest.py",
+]
+branch = true
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+    "class .*\\bProtocol\\):",
+    "@(abc\\.)?abstractmethod",
+]
+precision = 2
+show_missing = true
+skip_covered = false
+
+[tool.coverage.html]
+directory = "htmlcov"
+
+# =========================================
+# Ruff Configuration (Linter & Formatter)
+# =========================================
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["omnidrive", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "N",   # pep8-naming
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "SIM", # flake8-simplify
+    "TCH", # flake8-type-checking
+]
+ignore = [
+    "E501",  # Line too long (handled by formatter)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]  # Unused imports OK in __init__.py
+
+[tool.ruff.lint.isort]
+known-first-party = ["omnidrive"]
+
+# =========================================
+# MyPy Configuration (Type Checking)
+# =========================================
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_any_unimported = false
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_no_return = true
+check_untyped_defs = true
+strict_equality = true
+
+[[tool.mypy.overrides]]
+module = [
+    "litellm.*",
+    "lancedb.*",
+    "docker.*",
+    "playwright.*",
+    "testcontainers.*",
+]
+ignore_missing_imports = true
+
+# =========================================
+# Black Configuration (Code Formatter)
+# =========================================
+[tool.black]
+line-length = 100
+target-version = ['py312']
+include = '\.pyi?$'
+extend-exclude = '''
+/(
+  # directories
+  \.eggs
+  | \.git
+  | \.hg
+  | \.mypy_cache
+  | \.tox
+  | \.venv
+  | build
+  | dist
+)/
+'''
+
+# =========================================
+# isort Configuration (Import Sorting)
+# =========================================
+[tool.isort]
+profile = "black"
+line_length = 100
+known_first_party = ["omnidrive"]
+skip_gitignore = true
